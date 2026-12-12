@@ -161,6 +161,90 @@ async function handlerTests(){
   r=await admin.req('GET','/api/admin/export');
   check('export no password hashes',r.status===200&&!JSON.stringify(r.data).includes('password_hash'));
 
+  // ---- Original-frontend compatibility (v1.2.0) ----
+  r=await anon.req('GET','/api/categories');
+  check('compat categories counts',Array.isArray(r.data.category_counts)
+    &&r.data.category_counts.some(c=>c.category==='Fashion'&&c.count>=2),r.data);
+  r=await anon.req('GET','/api/products?min_price=4000');
+  check('compat min_price + aliases',r.data.products.every(p=>p.effective_price_pkr>=4000)
+    &&r.data.products[0].price!==undefined&&'deal_price' in r.data.products[0]
+    &&!!r.data.products[0].image_emoji&&!!r.data.products[0].avg_rating,r.data.products[0]);
+  r=await anon.req('GET','/api/new-arrivals');
+  check('compat new arrivals',r.status===200&&r.data.products.length>=3,r.data);
+  r=await anon.req('GET','/api/recommendations');
+  check('compat recommendations buyable only',r.status===200
+    &&r.data.products.every(p=>!p.is_sample&&p.stock>0),r.data);
+  r=await anon.req('GET','/api/products/3/detail');
+  check('compat product detail',r.status===200&&r.data.id===3&&Array.isArray(r.data.reviews)
+    &&Array.isArray(r.data.related)&&r.data.deal_price===6000,r.data);
+  r=await anon.req('GET','/api/search-suggestions?q=watch');
+  check('compat suggestions priced',r.data.suggestions.length===1
+    &&r.data.suggestions[0].deal_price===6000,r.data);
+  r=await anon.req('POST','/api/track',{order_id:order2,phone:'03211234567'});
+  check('compat track POST flattened',r.status===200&&r.data.order_id===order2
+    &&r.data.total===6000&&r.data.delivery_city==='Karachi',r.data);
+  r=await anon.req('POST','/api/contact',{name:'Guest',subject:'Hi',message:'Hello Ciral support'});
+  check('compat contact message field',r.status===201&&typeof r.data.message==='string',r.data);
+  r=await cust.req('POST','/api/wishlist',{product_id:3});
+  check('compat wishlist POST body',r.status===200,r.data);
+  r=await cust.req('GET','/api/wishlist');
+  check('compat wishlist product_id',r.data.products.some(p=>p.product_id===3),r.data);
+  r=await cust.req('PUT','/api/my/profile',{name:'Cust Updated',phone:'03001234567'});
+  check('compat profile update',r.status===200&&r.data.user.name==='Cust Updated',r.data);
+  r=await cust.req('POST','/api/checkout',{...checkout,idempotency_key:'key-cust',items:[{product_id:2,qty:1}]});
+  check('compat checkout aliases',r.status===201&&r.data.order_id===r.data.order.id
+    &&r.data.total===3000&&!!r.data.confirmation,r.data);
+  const custOrder=r.data.order_id;
+  r=await cust.req('GET','/api/my/orders/'+custOrder);
+  check('compat my order detail',r.status===200&&r.data.total===3000&&r.data.items[0].price===3000,r.data);
+  const stockPreReorder=Number((await store.get('products',2)).stock);
+  r=await cust.req('POST',`/api/my/orders/${custOrder}/reorder`,{});
+  check('compat reorder',r.status===201&&r.data.order_id!==custOrder
+    &&Number((await store.get('products',2)).stock)===stockPreReorder-1,r.data);
+  r=await admin.req('GET','/api/admin/stats');
+  check('compat admin stats',r.status===200&&typeof r.data.totalRevenue==='number'
+    &&r.data.revenue===6000&&Array.isArray(r.data.daily)&&Array.isArray(r.data.shipping),r.data);
+  r=await admin.req('GET','/api/admin/alerts');
+  check('compat admin alerts list',Array.isArray(r.data.alerts)&&typeof r.data.unread==='number',r.data);
+  r=await admin.req('GET','/api/admin/reports');
+  check('compat admin reports',r.status===200&&r.data.total.revenue===6000
+    &&Array.isArray(r.data.top)&&Array.isArray(r.data.categories),r.data);
+  r=await admin.req('GET','/api/admin/audit');
+  check('compat admin audit',r.status===200&&Array.isArray(r.data)&&r.data.length>0
+    &&'admin_name' in r.data[0]&&'target' in r.data[0],r.data[0]);
+  r=await admin.req('POST','/api/admin/users',{name:'Staff Try',email:'staff@example.com',password:'password123',role:'staff'});
+  check('compat staff role honest 400',r.status===400&&/not available/.test(r.data.error),r.data);
+  r=await admin.req('POST','/api/admin/users',{name:'Made User',email:'made@example.com',password:'password123',role:'customer'});
+  check('compat admin creates user',r.status===201&&r.data.user.status==='active',r.data);
+  const madeId=r.data.user.id;
+  r=await admin.req('PUT',`/api/admin/users/${madeId}/status`,{status:'suspended'});
+  check('compat user status PUT',r.status===200&&r.data.status==='suspended',r.data);
+  r=await admin.req('PUT',`/api/admin/users/${mgrId}/status`,{status:'active'});
+  check('compat manager reactivated',r.status===200,r.data);
+  r=await mgr.req('POST','/api/auth/login',{email:'mgr@example.com',password:'managerpass123'});
+  check('compat manager re-login',r.status===200,r.data);
+  r=await mgr.req('GET','/api/manager/summary');
+  check('compat manager summary',r.status===200&&Array.isArray(r.data.by_status)
+    &&typeof r.data.unread_messages==='number'&&r.data.delivered_revenue===6000,r.data);
+  r=await anon.req('POST','/api/checkout',{...checkout,idempotency_key:'key-manual2',
+    payment_method:'Easypaisa',items:[{product_id:2,qty:1}]});
+  const manual2=r.data.order_id;
+  r=await mgr.req('PUT',`/api/manager/orders/${manual2}/payment`,{payment_status:'Paid (manual verified)'});
+  check('compat manager payment PUT',r.status===200&&r.data.order.payment_status==='Paid (manual verified)',r.data);
+  r=await mgr.req('PUT',`/api/manager/orders/${manual2}/status`,{status:'Shipped'});
+  check('compat manager status PUT',r.status===200&&r.data.order.status==='Shipped',r.data);
+  r=await admin.req('POST','/api/admin/products',{name:'Compat Cap',category:'Fashion',price:1234,stock:2,description:'Cap'});
+  check('compat product create price alias',r.status===201&&r.data.product.price===1234,r.data);
+  const capId=r.data.product.id;
+  r=await admin.req('PUT',`/api/admin/products/${capId}`,{name:'Compat Cap',category:'Fashion',price:1500,stock:3,description:'Cap v2'});
+  check('compat product PUT',r.status===200&&r.data.product.price===1500&&r.data.product.stock===3,r.data);
+  r=await admin.req('DELETE',`/api/admin/products/${capId}`);
+  check('compat product soft delete',r.status===200,r.data);
+  r=await anon.req('GET','/api/products?q=Compat%20Cap');
+  check('compat deleted product off storefront',r.data.products.length===0,r.data);
+  r=await cust.req('GET','/api/messages');
+  check('compat messages unread',r.status===200&&typeof r.data.unread==='number',r.data);
+
   // Fail-closed admin
   const h2=createHandler({store:seedStore(),env:{NODE_ENV:'production'},now:()=>NOW});
   r=await client(h2).req('POST','/api/auth/login',{email:'admin@example.com',password:ADMIN_PW});

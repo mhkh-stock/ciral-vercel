@@ -1,32 +1,72 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ciral — Shop Pakistan</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/styles.css"></head>
-<body><header><div class="row"><h1>Ciral</h1><span style="color:#cfe3dc">Cash on Delivery or manual payment — no online payment taken</span>
-<span style="flex:1"></span><span id="who"></span>
-<button class="secondary" id="notifBtn" hidden>Alerts</button>
-<button class="secondary" id="cartBtn">Cart (0)</button>
-<button class="secondary" id="authBtn">Sign in</button></div></header>
-<main>
-<section class="card"><div class="rowflex">
-<input id="q" placeholder="Search products…" style="flex:2">
-<select id="cat" style="flex:1"><option value="">All categories</option></select>
-<select id="sort" style="flex:1"><option value="newest">Newest</option>
-<option value="price_asc">Price low–high</option><option value="price_desc">Price high–low</option>
-<option value="name">Name</option></select>
-<button id="searchBtn">Search</button></div>
-<p class="muted">SAMPLE products show the storefront layout and cannot be bought. Real products are added by the store admin.</p></section>
-<section id="products" class="grid"></section>
-<section class="card"><h2>Track your order (guest)</h2>
-<label>Order number<input id="tId" type="number"></label>
-<label>Phone used at checkout<input id="tPhone"></label>
-<button id="tBtn">Track</button><div id="trackOut"></div></section>
-<section class="card" id="checkout" hidden></section>
-<section class="card" id="panel" hidden></section>
-<section class="card"><h2>Contact</h2>
-<label>Name<input id="cName"></label><label>Subject<input id="cSubj"></label>
-<label>Message<textarea id="cMsg" rows="3"></textarea></label>
-<button id="cSend">Send</button><p class="muted" id="cNote"></p></section>
-</main><div id="toast"></div>
-<dialog id="authDlg"><h2 id="authTitle">Sign in</h2><div id="authBody"></div>
-<button class="secondary" onclick="document.getElementById('authDlg').close()">Close</button></dialog>
-<script src="/app.js"></script><script src="/update.js" defer></script></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ciral — Online Shopping in Pakistan</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="styles.css"></head>
+<body>
+<header><div class="logo">🛒 Ciral<span>.</span></div><div style="flex:1"></div>
+<a class="ghost" href="customer.html" style="text-decoration:none;padding:10px 16px">👤 My Account</a>
+<a class="ghost" href="manager.html" style="text-decoration:none;padding:10px 16px">🏪 Seller / Manager</a>
+<button class="ghost" onclick="location.href='admin.html'">Admin Panel</button>
+<button onclick="toggleCart()">Cart (<span id="cartCount">0</span>)</button></header>
+<section class="hero"><h1>Shop quality products, delivered across Pakistan.</h1>
+<p>Clothing, footwear, electronics and home goods — cash on delivery available nationwide.</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+<a href="#deals" style="text-decoration:none"><button>🔥 Today's Deals</button></a>
+<a href="#best" style="text-decoration:none"><button class="ghost">⭐ Best Sellers</button></a>
+<a href="#categories" style="text-decoration:none"><button class="ghost">🛍️ Shop by Category</button></a>
+</div></section>
+<div class="banner-row" id="banners"></div>
+<div class="filters">
+<div style="position:relative;flex:1">
+<input id="q" placeholder="Search products... try 'kurta' or 'earbuds'" oninput="onSearchInput()" autocomplete="off">
+<div id="suggest" class="suggest" style="display:none"></div>
+</div>
+<select id="cat" onchange="loadProducts()"><option value="">All categories</option><option>Clothing</option><option>Footwear</option><option>Electronics</option><option>Home</option></select>
+<input id="minP" type="number" placeholder="Min PKR" style="max-width:120px" onchange="loadProducts()">
+<input id="maxP" type="number" placeholder="Max PKR" style="max-width:120px" onchange="loadProducts()">
+<select id="sort" onchange="loadProducts()"><option value="">Sort: Featured</option><option value="price_asc">Price: Low to High</option><option value="price_desc">Price: High to Low</option><option value="name">Name A–Z</option><option value="newest">Newest First</option></select>
+</div>
+<h2 id="deals">🔥 Deals of the Day <span class="muted" style="font-size:14px">— real deal prices apply at checkout</span></h2>
+<div class="grid" id="dealsGrid"></div>
+<h2 id="best">⭐ Best Sellers</h2>
+<div class="grid" id="bestGrid"></div>
+<h2 id="new">🆕 New Arrivals</h2>
+<div class="grid" id="newGrid"></div>
+<h2 id="categories">🛍️ Shop by Category</h2>
+<div class="grid" id="catGrid"></div>
+<h2>All Products</h2>
+<div class="grid" id="grid"></div>
+<h2>❤️ Recommended For You</h2>
+<div class="grid" id="recGrid"></div>
+<div id="cartDrawer" class="drawer" style="display:none">
+<h2>Your Cart</h2><div id="cartItems"></div><p id="cartTotal"></p>
+<p class="muted">Have a coupon code? Enter it at checkout. Delivery is FREE — no delivery fee is added to your order.</p>
+<button onclick="showCheckout()">Checkout</button> <button class="ghost" onclick="toggleCart()">Close</button>
+</div>
+<div id="checkoutModal" class="modal" style="display:none"><div style="max-width:560px">
+<h2>Checkout</h2><div id="ckSteps" class="steps"><span class="step active">1 Cart</span> <span class="step">2 Details</span> <span class="step">3 Payment</span> <span class="step">4 Confirm</span></div>
+<div id="ckStep1"><div id="ckCart"></div><button onclick="ckGo(2)">Continue to Details →</button></div>
+<div id="ckStep2" style="display:none">
+<input id="cName" placeholder="Full name"><input id="cPhone" placeholder="Phone, e.g. 0300-1234567">
+<input id="cCity" placeholder="City"><textarea id="cAddress" placeholder="Complete delivery address"></textarea>
+<button onclick="ckGo(3)">Continue to Payment →</button> <button class="ghost" onclick="ckGo(1)">Back</button></div>
+<div id="ckStep3" style="display:none">
+<select id="cPay"><option value="Cash on Delivery">Cash on Delivery — pay when delivered</option><option value="Bank Transfer">Bank Transfer — manual, pay after store shares details</option><option value="JazzCash">JazzCash — manual, pay after store shares details</option><option value="Easypaisa">Easypaisa — manual, pay after store shares details</option></select>
+<input id="cCoupon" placeholder="Coupon code (if you have one)">
+<p class="muted"><b>Cash on Delivery is the only pay-at-delivery option.</b> Bank/JazzCash/Easypaisa are manual: no payment is taken on this website, the store shares its account details after your order, and dispatch happens only after your payment is verified. No email/SMS is sent — keep your order number to track here.</p>
+<button onclick="ckGo(4)">Review Order →</button> <button class="ghost" onclick="ckGo(2)">Back</button></div>
+<div id="ckStep4" style="display:none"><p id="checkoutTotal"></p><div id="ckReview"></div><button id="placeOrderBtn" onclick="placeOrder()">Place Order</button> <button class="ghost" onclick="ckGo(3)">Back</button></div>
+<button class="ghost" onclick="hideCheckout()">Cancel</button>
+</div></div>
+<div id="confirmModal" class="modal" style="display:none"><div style="max-width:520px"><div id="confirmBody"></div><button onclick="hideConfirm()">Done</button></div></div>
+<section style="max-width:640px;margin:24px auto;padding:0 16px"><h2>📦 Track your order</h2>
+<p class="muted">Enter the order number from your confirmation and the mobile number used at checkout.</p>
+<input id="trackOrderId" inputmode="numeric" placeholder="Order number"><input id="trackPhone" inputmode="tel" placeholder="Mobile, e.g. 0300-1234567">
+<button onclick="trackOrder()">Track</button><div id="trackResult" aria-live="polite"></div></section>
+<div id="toast" class="toast" style="display:none"></div>
+<div id="detailModal" class="modal" style="display:none"><div style="max-width:640px">
+<div id="detailBody"></div><button class="ghost" onclick="hideDetail()">Close</button>
+</div></div>
+<footer style="text-align:center;padding:24px" class="muted">
+<a href="contact.html">Contact / Support</a> · <a href="info.html#about">About</a> · <a href="info.html#terms">Terms</a> · <a href="info.html#privacy">Privacy</a> · <a href="info.html#faq">FAQ</a> · <a href="customer.html">My Account</a> · <a href="manager.html">Seller / Manager</a>
+<p>Ciral — a Pakistani online store. Payments are options only; no payment is taken on this site. Support messages are in-site only.</p>
+</footer>
+<script src="app.js"></script><script src="update.js" defer></script></body></html>

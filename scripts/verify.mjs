@@ -15,6 +15,16 @@ const required = [
   'public/app.js',
   'public/styles.css',
   'public/favicon.svg',
+  'public/admin.html',
+  'public/admin.js',
+  'public/customer.html',
+  'public/customer.js',
+  'public/manager.html',
+  'public/manager.js',
+  'public/contact.html',
+  'public/info.html',
+  'public/update.js',
+  'public/version.json',
   'lib/core.mjs',
   'lib/store-pg.mjs',
   'lib/memory-store.mjs',
@@ -101,6 +111,25 @@ try {
 } catch (e) {
   console.error('package.json INVALID: ' + e.message); failed = true;
 }
+
+// Version must agree across version.json, update.js and package.json.
+try {
+  const vj = JSON.parse(fs.readFileSync(path.join(DIR, 'public/version.json'), 'utf8'));
+  const pkgV = JSON.parse(fs.readFileSync(path.join(DIR, 'package.json'), 'utf8')).version;
+  const upd = fs.readFileSync(path.join(DIR, 'public/update.js'), 'utf8');
+  const m = /APP_VERSION\s*=\s*"([^"]+)"/.exec(upd);
+  if (!vj.version || vj.version !== pkgV || !m || m[1] !== vj.version) {
+    console.error('VERSION MISMATCH version.json=' + vj.version + ' package.json=' + pkgV + ' update.js=' + (m && m[1]));
+    failed = true;
+  }
+  // Original frontend markers: every page loads update.js + favicon.
+  for (const page of ['index.html','admin.html','customer.html','manager.html','contact.html','info.html']) {
+    const html = fs.readFileSync(path.join(DIR, 'public', page), 'utf8');
+    if (!html.includes('update.js') || !html.includes('favicon.svg')) {
+      console.error('public/' + page + ': update.js/favicon missing'); failed = true;
+    }
+  }
+} catch (e) { console.error('version check failed: ' + e.message); failed = true; }
 
 function walk(dir, out) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

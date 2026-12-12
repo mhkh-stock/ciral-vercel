@@ -1,9 +1,17 @@
-# Ciral — Netlify conversion package
+# Ciral — Vercel staging (original frontend restored, v1.2.0)
 
-Static storefront (`public/`) + Netlify Functions (`/api/*`, `/health`) +
-Netlify Database Postgres (migrations) + Netlify Blobs for product
-images. Conversion of the original Node/SQLite store with the 2026-12-11
-phase-2 fixes included. Original app/repo untouched.
+Live staging: https://ciral-vercel.vercel.app/ — repo `mhkh-stock/ciral-vercel`
+only. The original Ciral frontend (`index.html`, `admin.html`,
+`customer.html`, `manager.html`, `contact.html`, `info.html` + their JS and
+`styles.css`) is restored in full; only API calls were adapted to this
+deployment's cookie-session + CSRF endpoints (no bearer tokens in
+localStorage). Backend: Vercel Function (`api/index.mjs` → `lib/core.mjs`) +
+Neon Postgres. SAMPLE products are labelled and cannot be bought; Cash on
+Delivery / manual JazzCash/Easypaisa/Bank Transfer labels are honest — no
+online gateway. Known gaps: the `staff` role is not available on this
+deployment (Manager/Customer only, shown disabled in Admin), and product
+delete is a soft delete so past orders keep their history. The original
+app/repo is untouched; sections below are conversion history.
 
 ## What it does
 - Storefront: search/filter (dynamic categories)/sort, deals with real
@@ -25,13 +33,13 @@ phase-2 fixes included. Original app/repo untouched.
   SAMPLE products labelled, stock 0, cannot be bought. Revenue counts
   delivered orders only.
 
-## Environment variables (names only — Hashir sets values in Netlify)
+## Environment variables (names only — Hashir sets values in Vercel)
 | Name | Notes |
 |---|---|
 | `ADMIN_EMAIL` | Admin email; with `ADMIN_PASSWORD` creates admin at first sign-in. |
 | `ADMIN_PASSWORD` | 12+ chars. Unset/short = fail-closed, no admin sign-in. `ADMIN_FORCE_PASSWORD_RESET=1` rotates once. |
 | `THROTTLE_SALT` | Optional. |
-| `NETLIFY_DB_URL` | Set by Netlify automatically. |
+| `DATABASE_URL` (or `POSTGRES_URL`/`NEON_DATABASE_URL`) | Neon Postgres connection string, set in Vercel env. |
 No email is sent by Ciral (alerts are in-app), so no Brevo vars.
 
 ## Local test
