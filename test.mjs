@@ -201,6 +201,26 @@ async function scriptTests(){
   }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 }
 await handlerTests(); await pgTests(); await scriptTests();
+// Auto-migrate: ensureSchema on a fresh DB creates tables + SAMPLE seed,
+// is idempotent on re-run, and does not duplicate on a hand-migrated DB.
+{
+  const { ensureSchema } = await import('./lib/db.mjs');
+  const { newDb } = await import('pg-mem');
+  const count = async (pool, t) => Number((await pool.query(`SELECT COUNT(*)::int AS c FROM ${t}`)).rows[0].c);
+  const db1 = newDb(); const { Pool: P1 } = db1.adapters.createPg(); const pool1 = new P1();
+  await ensureSchema((t, q) => pool1.query(t, q));
+  check('automigrate: 3 SAMPLE products seeded', await count(pool1, 'products') === 3);
+  check('automigrate: no users seeded', await count(pool1, 'users') === 0);
+  await ensureSchema((t, q) => pool1.query(t, q));
+  check('automigrate: re-run idempotent', await count(pool1, 'products') === 3);
+  await pool1.end();
+  const db2 = newDb(); const { Pool: P2 } = db2.adapters.createPg(); const pool2 = new P2();
+  await pool2.query(fs.readFileSync(path.join(DIR, 'db/migrations/20261211210000_init.sql'), 'utf8'));
+  await ensureSchema((t, q) => pool2.query(t, q));
+  check('automigrate: hand-migrated DB not duplicated', await count(pool2, 'products') === 3);
+  await pool2.end();
+}
+
 console.log(`\n${passed} passed, ${failures.length} failed`);
 for(const f of failures)console.log('FAIL: '+f);
 process.exit(failures.length?1:0);

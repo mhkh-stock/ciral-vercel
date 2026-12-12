@@ -7,6 +7,14 @@
   {
    "source": "/health",
    "destination": "/api/health"
+  },
+  {
+   "source": "/api/(.*)",
+   "destination": "/api/index"
+  },
+  {
+   "source": "/((?!api(?:/|$)|health$).*)",
+   "destination": "/index.html"
   }
  ],
  "headers": [
@@ -29,7 +37,7 @@
   }
  ],
  "functions": {
-  "api/[...path].mjs": {
+  "api/index.mjs": {
    "maxDuration": 60
   }
  }
