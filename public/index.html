@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ciral — Shop Pakistan</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/styles.css"></head>
+<body><header><div class="row"><h1>Ciral</h1><span style="color:#cfe3dc">Cash on Delivery or manual payment — no online payment taken</span>
+<span style="flex:1"></span><span id="who"></span>
+<button class="secondary" id="notifBtn" hidden>Alerts</button>
+<button class="secondary" id="cartBtn">Cart (0)</button>
+<button class="secondary" id="authBtn">Sign in</button></div></header>
+<main>
+<section class="card"><div class="rowflex">
+<input id="q" placeholder="Search products…" style="flex:2">
+<select id="cat" style="flex:1"><option value="">All categories</option></select>
+<select id="sort" style="flex:1"><option value="newest">Newest</option>
+<option value="price_asc">Price low–high</option><option value="price_desc">Price high–low</option>
+<option value="name">Name</option></select>
+<button id="searchBtn">Search</button></div>
+<p class="muted">SAMPLE products show the storefront layout and cannot be bought. Real products are added by the store admin.</p></section>
+<section id="products" class="grid"></section>
+<section class="card"><h2>Track your order (guest)</h2>
+<label>Order number<input id="tId" type="number"></label>
+<label>Phone used at checkout<input id="tPhone"></label>
+<button id="tBtn">Track</button><div id="trackOut"></div></section>
+<section class="card" id="checkout" hidden></section>
+<section class="card" id="panel" hidden></section>
+<section class="card"><h2>Contact</h2>
+<label>Name<input id="cName"></label><label>Subject<input id="cSubj"></label>
+<label>Message<textarea id="cMsg" rows="3"></textarea></label>
+<button id="cSend">Send</button><p class="muted" id="cNote"></p></section>
+</main><div id="toast"></div>
+<dialog id="authDlg"><h2 id="authTitle">Sign in</h2><div id="authBody"></div>
+<button class="secondary" onclick="document.getElementById('authDlg').close()">Close</button></dialog>
+<script src="/app.js"></script></body></html>
